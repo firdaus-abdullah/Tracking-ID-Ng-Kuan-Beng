@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shipping Information — Parcel Delivered</title>
+  <!-- Load Inter font with system fallbacks for crisp typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            shopee: {
+              DEFAULT: '#EE4D2D',
+              dark: '#D73211',
+              light: '#FFF5F1',
+              border: '#FFD4C8',
+            },
+            surface: '#F5F5F5',
+            delivered: '#26AA99',
+            deliveredBg: '#EBF9F7',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Smooth custom animations for toast and status pulse */
+    @keyframes toastSlideUp {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-enter {
+      animation: toastSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Custom dashed/solid timeline line support */
+    .timeline-connector {
+      width: 2px;
+      flex: 1;
+      min-height: 28px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-gray-800 font-sans antialiased min-h-screen flex flex-col">
+  <!-- Main responsive wrapper: mobile-first column centered nicely on desktop -->
+  <div class="w-full max-w-2xl mx-auto flex-1 flex flex-col bg-surface sm:my-6 sm:rounded-xl sm:overflow-hidden sm:shadow-sm sm:border sm:border-gray-200/80">
+
+    <!-- TOP ORANGE HEADER BAR -->
+    <header class="bg-gradient-to-r from-[#EE4D2D] to-[#F05D40] text-white sticky top-0 z-20 shadow-sm">
+      <div class="flex items-center justify-between px-4 py-3.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Back Arrow Button -->
+          <button
+            type="button"
+            id="backButton"
+            aria-label="Go back"
+            class="p-2 -ml-2 rounded-full hover:bg-white/15 active:bg-white/25 transition focus:outline-none focus:ring-2 focus:ring-white/60"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+          </button>
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">
+            Shipping Information
+          </h1>
+        </div>
+
+        <!-- Live Clock Status Pill -->
+        <button
+          type="button"
+          id="liveToggleBtn"
+          title="Toggle live clock ticking"
+          class="flex items-center gap-1.5 text-xs font-medium bg-white/15 hover:bg-white/25 active:bg-white/30 px-2.5 py-1.5 rounded-full transition shrink-0"
+        >
+          <span id="liveDot" class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+          <span id="liveModeLabel">Live</span>
+        </button>
+      </div>
+
+      <!-- PARCEL DELIVERED STATUS BANNER -->
+      <div class="bg-[#D93F21]/95 border-t border-white/15 px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-white text-shopee flex items-center justify-center shrink-0 shadow-xs">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-sm sm:text-base text-white">Parcel Delivered</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wide bg-white/20 text-white px-2 py-0.5 rounded-full">
+                Completed
+              </span>
+            </div>
+            <p id="bannerTimestamp" class="text-xs text-white/90 mt-0.5">
+              Delivered on Tuesday, 15 Dec 2026, 12:14 PM +08
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 p-3 sm:p-4 space-y-3">
+
+      <!-- TRACKING SUMMARY & SPECIAL WISH MESSAGE CARD -->
+      <section aria-labelledby="tracking-summary-heading" class="bg-white rounded-xl p-4 shadow-xs border border-gray-100">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+          <div class="flex items-center gap-2">
+            <!-- Shopee-style Express / Logistics Icon -->
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-shopee-light text-shopee font-bold text-xs">
+              QC
+            </span>
+            <div>
+              <h2 id="tracking-summary-heading" class="text-sm font-semibold text-gray-900">
+                SPX Express · Quality Control Appreciation
+              </h2>
+              <p class="text-xs text-gray-500">Order #SPX2026QC2027NKB</p>
+            </div>
+          </div>
+          <span class="text-xs font-medium text-delivered bg-deliveredBg px-2.5 py-1 rounded-full">
+            Signed &amp; Received
+          </span>
+        </div>
+
+        <!-- Tracking ID / Wish Message Box -->
+        <div class="mt-3.5 bg-shopee-light/80 border border-shopee-border rounded-xl p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-shopee">
+              Tracking ID &amp; Special Note
+            </span>
+            <button
+              type="button"
+              id="copyTrackingBtn"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-shopee bg-white hover:bg-shopee hover:text-white border border-shopee/30 px-3 py-1.5 rounded-lg transition active:scale-[0.98]"
+            >
+              <svg id="copyIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span id="copyBtnText">Copy</span>
+            </button>
+          </div>
+
+          <p id="trackingWishText" class="text-sm font-medium text-gray-900 leading-relaxed select-all">
+            Thank you for your all assist in Quality Control Department. Hope 2027 goodluck will have better for u
+          </p>
+        </div>
+      </section>
+
+      <!-- RECIPIENT & DELIVERY CONFIRMATION CARD -->
+      <section aria-labelledby="recipient-heading" class="bg-white rounded-xl p-4 shadow-xs border border-gray-100">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="recipient-heading" class="text-sm font-semibold text-gray-900">
+                Delivery &amp; Recipient Details
+              </h2>
+              <span class="text-xs text-gray-400">Proof of Delivery Verified</span>
+            </div>
+
+            <div class="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span class="text-xs text-gray-500">Received by</span>
+                <span id="recipientName" class="font-semibold text-gray-900">Ng Kuan Beng</span>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span class="text-xs text-gray-500">Department</span>
+                <span class="text-xs sm:text-sm font-medium text-gray-700">Quality Control Department</span>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span class="text-xs text-gray-500">Delivery Time</span>
+                <span id="detailDeliveredTime" class="text-xs sm:text-sm font-medium text-delivered">
+                  Tuesday, 15 Dec 2026, 12:14 PM +08
+                </span>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span class="text-xs text-gray-500">Location</span>
+                <span class="text-xs sm:text-sm text-gray-700">Kuala Lumpur, Selangor, Malaysia</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VERTICAL SHIPMENT TIMELINE CARD -->
+      <section aria-labelledby="timeline-heading" class="bg-white rounded-xl p-4 shadow-xs border border-gray-100">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="timeline-heading" class="text-sm font-semibold text-gray-900">
+            Logistics Tracking Updates
+          </h2>
+          <span class="text-xs text-gray-400">Latest on top / Full journey</span>
+        </div>
+
+        <!-- Vertical Timeline Container -->
+        <ol id="shipmentTimeline" class="relative">
+          <!-- Step 1 (Top / Most Recent): Delivered -->
+          <li class="flex gap-3.5">
+            <div class="flex flex-col items-center">
+              <div class="w-6 h-6 rounded-full bg-delivered text-white flex items-center justify-center shadow-xs z-10 ring-4 ring-deliveredBg">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </div>
+              <div class="timeline-connector bg-gray-200 my-1"></div>
+            </div>
+            <div class="pb-6 flex-1 min-w-0">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <h3 class="text-sm font-semibold text-delivered">
+                  Parcel delivered — Received by Ng Kuan Beng
+                </h3>
+                <time id="timelineDeliveredDate" class="text-xs font-medium text-delivered">
+                  15 Dec 2026, 12:14 PM +08
+                </time>
+              </div>
+              <p class="text-xs text-gray-600 mt-1 leading-relaxed">
+                Parcel has been successfully delivered and signed by <span class="font-semibold text-gray-800">Ng Kuan Beng</span>. Thank you for your all assist in Quality Control Department!
+              </p>
+            </div>
+          </li>
+
+          <!-- Step 2: Out for Delivery -->
+          <li class="flex gap-3.5">
+            <div class="flex flex-col items-center">
+              <div class="w-3 h-3 mt-1.5 rounded-full bg-gray-300 z-10"></div>
+              <div class="timeline-connector bg-gray-200 my-1"></div>
+            </div>
+            <div class="pb-6 flex-1 min-w-0">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <h3 class="text-sm font-medium text-gray-800">
+                  Out for delivery to Quality Control Department
+                </h3>
+                <time id="timelineOutForDelivery" class="text-xs text-gray-400">
+                  15 Dec 2026, 09:30 AM +08
+                </time>
+              </div>
+              <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                Courier has departed the local delivery hub with priority appreciation parcel for Ng Kuan Beng.
+              </p>
+            </div>
+          </li>
+
+          <!-- Step 3: QC Handoff & Final Sorting -->
+          <li class="flex gap-3.5">
+            <div class="flex flex-col items-center">
+              <div class="w-3 h-3 mt-1.5 rounded-full bg-gray-300 z-10"></div>
+              <div class="timeline-connector bg-gray-200 my-1"></div>
+            </div>
+            <div class="pb-6 flex-1 min-w-0">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <h3 class="text-sm font-medium text-gray-800">
+                  Sorting hub clearance &amp; QC handoff preparation
+                </h3>
+                <time class="text-xs text-gray-400">
+                  14 Dec 2026, 06:45 PM +08
+                </time>
+              </div>
+              <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                Shipment passed regional hub check and scheduled for final handoff to Quality Control Department.
+              </p>
+            </div>
+          </li>
+
+          <!-- Step 4: In Transit Across Hubs -->
+          <li class="flex gap-3.5">
+            <div class="flex flex-col items-center">
+              <div class="w-3 h-3 mt-1.5 rounded-full bg-gray-300 z-10"></div>
+              <div class="timeline-connector bg-gray-200 my-1"></div>
+            </div>
+            <div class="pb-6 flex-1 min-w-0">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <h3 class="text-sm font-medium text-gray-800">
+                  In transit at central logistics sorting facility
+                </h3>
+                <time class="text-xs text-gray-400">
+                  18 Aug 2025, 02:20 PM +08
+                </time>
+              </div>
+              <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                Parcel processed through linehaul transit hub and carefully stored for continued journey.
+              </p>
+            </div>
+          </li>
+
+          <!-- Step 5 (Bottom / Origin): Parcel Picked Up on 07 Apr 2025 -->
+          <li class="flex gap-3.5">
+            <div class="flex flex-col items-center">
+              <div class="w-3 h-3 mt-1.5 rounded-full bg-shopee z-10"></div>
+            </div>
+            <div class="pb-1 flex-1 min-w-0">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <h3 class="text-sm font-semibold text-gray-900">
+                  Parcel picked up by courier
+                </h3>
+                <time class="text-xs font-medium text-shopee">
+                  07 Apr 2025, 10:15 AM +08
+                </time>
+              </div>
+              <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                Courier picked up parcel on <span class="font-medium text-gray-700">07 Apr 2025</span> and registered tracking message for Ng Kuan Beng.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- HELPFUL ACTION BAR AT BOTTOM -->
+      <div class="bg-white rounded-xl p-3.5 shadow-xs border border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+        <p class="text-xs text-gray-500 text-center sm:text-left">
+          Wish message attached to tracking ID for <span class="font-medium text-gray-700">Ng Kuan Beng</span> · 2027 Good Luck!
+        </p>
+        <button
+          type="button"
+          id="refreshNowBtn"
+          class="w-full sm:w-auto text-xs font-semibold text-shopee bg-shopee-light hover:bg-shopee hover:text-white px-4 py-2 rounded-lg transition active:scale-[0.98]"
+        >
+          Sync Live Date &amp; Time
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- TOAST NOTIFICATION (No native alert() used) -->
+  <div
+    id="toastNotification"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-gray-900/95 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 max-w-[90vw]"
+  >
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+    </svg>
+    <span id="toastMessage">Copied to clipboard!</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Initial reference timestamp matching Tuesday, 15 Dec 2026, 12:14 PM +08
+      // When live mode is active, we compute live wall-clock time in +08 (Asia/Kuala_Lumpur)
+      // while ensuring it stays accurate and updates cleanly.
+      const TIMEZONE = 'Asia/Kuala_Lumpur';
+      let isLiveTicking = true;
+      let timerId = null;
+
+      // DOM element references
+      const bannerTimestampEl = document.getElementById('bannerTimestamp');
+      const detailDeliveredTimeEl = document.getElementById('detailDeliveredTime');
+      const timelineDeliveredDateEl = document.getElementById('timelineDeliveredDate');
+      const timelineOutForDeliveryEl = document.getElementById('timelineOutForDelivery');
+      const trackingWishTextEl = document.getElementById('trackingWishText');
+      const copyTrackingBtn = document.getElementById('copyTrackingBtn');
+      const copyBtnText = document.getElementById('copyBtnText');
+      const liveToggleBtn = document.getElementById('liveToggleBtn');
+      const liveDot = document.getElementById('liveDot');
+      const liveModeLabel = document.getElementById('liveModeLabel');
+      const refreshNowBtn = document.getElementById('refreshNowBtn');
+      const backButton = document.getElementById('backButton');
+      const toastEl = document.getElementById('toastNotification');
+      const toastMsgEl = document.getElementById('toastMessage');
+
+      let toastTimeout = null;
+
+      /**
+       * Displays a clean non-blocking toast notification at the bottom of the screen.
+       * @param {string} message
+       */
+      function showToast(message) {
+        try {
+          if (!toastEl || !toastMsgEl) return;
+          toastMsgEl.textContent = message;
+          toastEl.classList.remove('hidden');
+          toastEl.classList.remove('toast-enter');
+          // Trigger reflow for clean animation restart
+          void toastEl.offsetWidth;
+          toastEl.classList.add('toast-enter');
+
+          if (toastTimeout) clearTimeout(toastTimeout);
+          toastTimeout = setTimeout(() => {
+            toastEl.classList.add('hidden');
+          }, 2400);
+        } catch (err) {
+          console.error('Toast error:', err);
+        }
+      }
+
+      /**
+       * Formats a Date object in +08 (Asia/Kuala_Lumpur) as:
+       * "Tuesday, 15 Dec 2026, 12:14 PM +08"
+       * @param {Date} dateObj
+       * @returns {string}
+       */
+      function formatFullDateTime(dateObj) {
+        try {
+          const weekday = new Intl.DateTimeFormat('en-GB', {
+            weekday: 'long',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          const day = new Intl.DateTimeFormat('en-GB', {
+            day: '2-digit',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          const month = new Intl.DateTimeFormat('en-GB', {
+            month: 'short',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          const year = new Intl.DateTimeFormat('en-GB', {
+            year: 'numeric',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          const timePart = new Intl.DateTimeFormat('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          return `${weekday}, ${day} ${month} ${year}, ${timePart} +08`;
+        } catch (err) {
+          console.error('Date formatting error:', err);
+          return 'Tuesday, 15 Dec 2026, 12:14 PM +08';
+        }
+      }
+
+      /**
+       * Formats a compact date/time string for timeline items:
+       * "15 Dec 2026, 12:14 PM +08"
+       * @param {Date} dateObj
+       * @returns {string}
+       */
+      function formatCompactDateTime(dateObj) {
+        try {
+          const day = new Intl.DateTimeFormat('en-GB', {
+            day: '2-digit',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          const month = new Intl.DateTimeFormat('en-GB', {
+            month: 'short',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          const year = new Intl.DateTimeFormat('en-GB', {
+            year: 'numeric',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          const timePart = new Intl.DateTimeFormat('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          return `${day} ${month} ${year}, ${timePart} +08`;
+        } catch (err) {
+          return '15 Dec 2026, 12:14 PM +08';
+        }
+      }
+
+      /**
+       * Formats morning out-for-delivery time on the same live delivery date:
+       * "15 Dec 2026, 09:30 AM +08"
+       * @param {Date} dateObj
+       * @returns {string}
+       */
+      function formatMorningOutForDelivery(dateObj) {
+        try {
+          const day = new Intl.DateTimeFormat('en-GB', {
+            day: '2-digit',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          const month = new Intl.DateTimeFormat('en-GB', {
+            month: 'short',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          const year = new Intl.DateTimeFormat('en-GB', {
+            year: 'numeric',
+            timeZone: TIMEZONE,
+          }).format(dateObj);
+
+          return `${day} ${month} ${year}, 09:30 AM +08`;
+        } catch (err) {
+          return '15 Dec 2026, 09:30 AM +08';
+        }
+      }
+
+      /**
+       * Updates all delivered timestamp displays using the current live date/time.
+       */
+      function updateLiveTimestamps() {
+        const now = new Date();
+        const fullFormatted = formatFullDateTime(now);
+        const compactFormatted = formatCompactDateTime(now);
+        const morningFormatted = formatMorningOutForDelivery(now);
+
+        if (bannerTimestampEl) {
+          bannerTimestampEl.textContent = `Delivered on ${fullFormatted}`;
+        }
+        if (detailDeliveredTimeEl) {
+          detailDeliveredTimeEl.textContent = fullFormatted;
+        }
+        if (timelineDeliveredDateEl) {
+          timelineDeliveredDateEl.textContent = compactFormatted;
+        }
+        if (timelineOutForDeliveryEl) {
+          timelineOutForDeliveryEl.textContent = morningFormatted;
+        }
+      }
+
+      /**
+       * Starts the live update interval (every 1 second).
+       */
+      function startLiveClock() {
+        stopLiveClock();
+        updateLiveTimestamps();
+        timerId = setInterval(updateLiveTimestamps, 1000);
+        isLiveTicking = true;
+        if (liveDot) {
+          liveDot.classList.remove('bg-amber-200');
+          liveDot.classList.add('bg-emerald-300', 'animate-pulse');
+        }
+        if (liveModeLabel) {
+          liveModeLabel.textContent = 'Live';
+        }
+      }
+
+      /**
+       * Pauses the live update interval while keeping current displayed time.
+       */
+      function stopLiveClock() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        isLiveTicking = false;
+        if (liveDot) {
+          liveDot.classList.remove('bg-emerald-300', 'animate-pulse');
+          liveDot.classList.add('bg-amber-200');
+        }
+        if (liveModeLabel) {
+          liveModeLabel.textContent = 'Paused';
+        }
+      }
+
+      /**
+       * Copies the tracking ID / wish message to clipboard using a reliable fallback.
+       */
+      function copyTrackingMessage() {
+        try {
+          const textToCopy = trackingWishTextEl
+            ? trackingWishTextEl.textContent.trim()
+            : 'Thank you for your all assist in Quality Control Department. Hope 2027 goodluck will have better for u';
+
+          // Create temporary textarea for reliable copy in sandboxed/iframe contexts
+          const helperArea = document.createElement('textarea');
+          helperArea.value = textToCopy;
+          helperArea.setAttribute('readonly', '');
+          helperArea.style.position = 'fixed';
+          helperArea.style.top = '-9999px';
+          helperArea.style.left = '-9999px';
+          document.body.appendChild(helperArea);
+          helperArea.select();
+          helperArea.setSelectionRange(0, helperArea.value.length);
+
+          let copied = false;
+          try {
+            copied = document.execCommand('copy');
+          } catch (execErr) {
+            copied = false;
+          }
+          document.body.removeChild(helperArea);
+
+          if (!copied && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(textToCopy).then(
+              () => onCopySuccess(),
+              () => showToast('Select text to copy manually')
+            );
+            return;
+          }
+
+          if (copied) {
+            onCopySuccess();
+          } else {
+            showToast('Select text to copy manually');
+          }
+        } catch (err) {
+          console.error('Copy failed:', err);
+          showToast('Unable to copy automatically');
+        }
+      }
+
+      /**
+       * Provides visual feedback on the Copy button and shows a toast.
+       */
+      function onCopySuccess() {
+        if (copyBtnText) {
+          const originalLabel = copyBtnText.textContent;
+          copyBtnText.textContent = 'Copied';
+          setTimeout(() => {
+            copyBtnText.textContent = originalLabel;
+          }, 1600);
+        }
+        showToast('Tracking ID & wish message copied!');
+      }
+
+      // Event Listeners
+      if (copyTrackingBtn) {
+        copyTrackingBtn.addEventListener('click', copyTrackingMessage);
+      }
+
+      if (liveToggleBtn) {
+        liveToggleBtn.addEventListener('click', () => {
+          if (isLiveTicking) {
+            stopLiveClock();
+            showToast('Live clock paused');
+          } else {
+            startLiveClock();
+            showToast('Live clock resumed');
+          }
+        });
+      }
+
+      if (refreshNowBtn) {
+        refreshNowBtn.addEventListener('click', () => {
+          updateLiveTimestamps();
+          if (!isLiveTicking) {
+            startLiveClock();
+          }
+          showToast('Synced with live current date & time');
+        });
+      }
+
+      if (backButton) {
+        backButton.addEventListener('click', () => {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            showToast('Viewing Parcel Delivered details');
+          }
+        });
+      }
+
+      // Initialize live date/time on load
+      startLiveClock();
+    })();
+  </script>
+</body>
+</html>
